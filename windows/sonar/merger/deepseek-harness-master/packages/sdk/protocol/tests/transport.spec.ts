@@ -350,7 +350,9 @@ describe('JsonRpcLineTransport', () => {
       JSON.stringify({ jsonrpc: '2.0', id: 'failure', method: 'handler-fails' }),
     ].join('\n') + '\n')
     await bothHandlersStarted
+    const inputEnded = once(input, 'end')
     input.end()
+    await inputEnded
     releaseHandlers()
     await bothResponsesReceived
 
