@@ -31,7 +31,7 @@ Use this package when you build or debug an SDK wire end — the serving plugin,
 
 ### Framing and transport
 
-Wire one JSON-RPC 2.0 message per `\n`-terminated line over byte streams you own. A frame with both `id` and `method` is a request, `id` alone is a response, and `method` alone is a notification; malformed lines are ignored. Requests with no registered handler answer `-32601`, handler failures answer `-32603`, and error responses reject the pending request with `JsonRpcResponseError`, which preserves the wire `code` and optional `data`. `start()` attaches stream listeners and `close()` detaches them and rejects pending requests without destroying the streams.
+Wire one JSON-RPC 2.0 message per `\n`-terminated line over byte streams you own. A frame with both `id` and `method` is a request, `id` alone is a response, and `method` alone is a notification; malformed lines are ignored. Requests with no registered handler answer `-32601`, handler failures answer `-32603`, and error responses reject the pending request with `JsonRpcResponseError`, which preserves the wire `code` and optional `data`. Outbound write errors fail pending and later requests with the first transport failure. `start()` attaches input listeners; `close()` detaches them and removes output error handling after in-flight writes settle, without destroying the streams.
 
 ### The SDK methods
 
@@ -103,7 +103,7 @@ The package is built on one separation: a single newline-delimited transport cla
 
 ### Frame dispatch
 
-Incoming lines are parsed one at a time: a frame with `id` and `method` is answered through the request handler (or `-32601`), a frame with `id` alone resolves the matching pending request (an error frame rejects it with `JsonRpcResponseError`), and a frame with `method` alone is handed to the notification handler. `start()` attaches the input listeners; `close()` detaches them and fails every pending request without destroying the streams.
+Incoming lines are parsed one at a time: a frame with `id` and `method` is answered through the request handler (or `-32601`), a frame with `id` alone resolves the matching pending request (an error frame rejects it with `JsonRpcResponseError`), and a frame with `method` alone is handed to the notification handler. `start()` attaches input listeners; the first outbound write attaches output error handling and checks its write callback. Input or output failure permanently rejects pending and later requests with the first error. `close()` rejects pending requests, detaches input listeners, and removes output error handling after active writes settle without destroying the streams.
 
 </details>
 

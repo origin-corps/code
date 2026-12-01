@@ -1,4 +1,4 @@
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { PassThrough, Writable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
 import { JsonRpcLineTransport, JsonRpcResponseError } from '../src/index.ts'
@@ -216,15 +216,168 @@ describe('JsonRpcLineTransport', () => {
   })
 
   it('reports an output callback failure from flush', async () => {
-    const output = {
-      write(_chunk: string, callback?: (error?: Error) => void) {
-        callback?.(new Error('flush failed'))
-        return true
+    const output = new Writable({
+      write(_chunk, _encoding, callback) {
+        callback(new Error('flush failed'))
       },
-    }
-    const transport = new JsonRpcLineTransport(new PassThrough(), output as never)
+    })
+    const transport = new JsonRpcLineTransport(new PassThrough(), output)
 
     await expect(transport.flush()).rejects.toThrow('flush failed')
+    transport.close()
+  })
+
+  it('rejects pending and future requests when the output stream errors', async () => {
+    const input = new PassThrough()
+    const error = Object.assign(new Error('broken pipe'), { code: 'EPIPE' })
+    const output = new Writable({
+      write(_chunk, _encoding, callback) {
+        setImmediate(() => {
+          callback(error)
+        })
+      },
+    })
+    const transport = new JsonRpcLineTransport(input, output)
+    const outputClosed = once(output, 'close')
+    const uncaughtErrors: unknown[] = []
+    const onUncaughtException = (uncaughtError: unknown): void => {
+      uncaughtErrors.push(uncaughtError)
+    }
+    process.on('uncaughtException', onUncaughtException)
+    transport.start()
+
+    const pending = transport.request('write-fails', {})
+
+    try {
+      await expect(pending).rejects.toBe(error)
+      await outputClosed
+      expect(uncaughtErrors).toEqual([])
+      await expect(transport.request('after-output-error', {})).rejects.toBe(error)
+    } finally {
+      process.off('uncaughtException', onUncaughtException)
+      transport.close()
+    }
+
+    await new Promise<void>(resolve => setImmediate(resolve))
+    expect(output.listenerCount('error')).toBe(0)
+  })
+
+  it('keeps output error handling until in-flight writes settle after close', async () => {
+    const input = new PassThrough()
+    const error = Object.assign(new Error('broken pipe'), { code: 'EPIPE' })
+    let finishWrite: ((error?: Error | null) => void) | undefined
+    const output = new Writable({
+      write(_chunk, _encoding, callback) {
+        finishWrite = callback
+      },
+    })
+    const transport = new JsonRpcLineTransport(input, output)
+    const outputClosed = once(output, 'close')
+    const uncaughtErrors: unknown[] = []
+    const onUncaughtException = (uncaughtError: unknown): void => {
+      uncaughtErrors.push(uncaughtError)
+    }
+    process.on('uncaughtException', onUncaughtException)
+    transport.start()
+
+    const pending = transport.request('write-fails', {})
+    try {
+      transport.close()
+
+      expect(output.listenerCount('error')).toBe(1)
+      await expect(pending).rejects.toThrow('JSON-RPC transport closed')
+      if (!finishWrite) throw new Error('output write did not start')
+      finishWrite(error)
+
+      await outputClosed
+      expect(uncaughtErrors).toEqual([])
+      expect(output.listenerCount('error')).toBe(0)
+    } finally {
+      process.off('uncaughtException', onUncaughtException)
+      transport.close()
+    }
+  })
+
+
+  it('answers requests accepted before input EOF, including handler failures', async () => {
+    const input = new PassThrough()
+    const output = new PassThrough()
+    const transport = new JsonRpcLineTransport(input, output)
+    let releaseHandlers!: () => void
+    const handlerGate = new Promise<void>(resolve => { releaseHandlers = resolve })
+    let handlersStarted = 0
+    let resolveHandlersStarted!: () => void
+    const bothHandlersStarted = new Promise<void>(resolve => { resolveHandlersStarted = resolve })
+    const responses: Record<string, unknown>[] = []
+    let responseBuffer = ''
+    let resolveResponses!: () => void
+    const bothResponsesReceived = new Promise<void>(resolve => { resolveResponses = resolve })
+
+    transport.onRequest(async method => {
+      handlersStarted += 1
+      if (handlersStarted === 2) resolveHandlersStarted()
+      await handlerGate
+      if (method === 'handler-fails') throw new Error('handler failed after EOF')
+      return { delivered: 'after EOF' }
+    })
+    output.on('data', (chunk: Buffer | string) => {
+      responseBuffer += String(chunk)
+      for (;;) {
+        const newline = responseBuffer.indexOf('\\n')
+        if (newline < 0) break
+        const line = responseBuffer.slice(0, newline)
+        responseBuffer = responseBuffer.slice(newline + 1)
+        responses.push(JSON.parse(line) as Record<string, unknown>)
+        if (responses.length === 2) resolveResponses()
+      }
+    })
+    transport.start()
+
+    input.write([
+      JSON.stringify({ jsonrpc: '2.0', id: 'success', method: 'succeed' }),
+      JSON.stringify({ jsonrpc: '2.0', id: 'failure', method: 'handler-fails' }),
+    ].join('\\n') + '\\n')
+    await bothHandlersStarted
+    input.end()
+    releaseHandlers()
+    await bothResponsesReceived
+
+    expect(responses).toEqual(expect.arrayContaining([
+      { jsonrpc: '2.0', id: 'success', result: { delivered: 'after EOF' } },
+      { jsonrpc: '2.0', id: 'failure', error: { code: -32603, message: 'handler failed after EOF' } },
+    ]))
+    transport.close()
+  })
+
+  it('keeps the output error listener until asynchronous destruction emits close', async () => {
+    const error = Object.assign(new Error('broken pipe'), { code: 'EPIPE' })
+    const output = new Writable({
+      write(_chunk, _encoding, callback) {
+        callback(error)
+      },
+      destroy(failure, callback) {
+        setTimeout(() => callback(failure), 20)
+      },
+    })
+    const outputClosed = once(output, 'close')
+    const transport = new JsonRpcLineTransport(new PassThrough(), output)
+    const uncaughtErrors: unknown[] = []
+    const onUncaughtException = (uncaughtError: unknown): void => {
+      uncaughtErrors.push(uncaughtError)
+    }
+    process.on('uncaughtException', onUncaughtException)
+
+    try {
+      transport.notify('will-fail')
+      transport.close()
+      expect(output.listenerCount('error')).toBe(1)
+      await outputClosed
+      expect(uncaughtErrors).toEqual([])
+      expect(output.listenerCount('error')).toBe(0)
+    } finally {
+      process.off('uncaughtException', onUncaughtException)
+      transport.close()
+    }
   })
 
   it('rejects pending requests when the input closes', async () => {
@@ -263,26 +416,28 @@ describe('JsonRpcLineTransport', () => {
 
   it('rejects a request when writing the frame throws', async () => {
     const input = new PassThrough()
-    const output = {
+    const output = Object.assign(new EventEmitter(), {
       write() {
         throw new Error('write exploded')
       },
-    }
+    })
     const transport = new JsonRpcLineTransport(input, output as never)
 
     await expect(transport.request('write-fails', {})).rejects.toThrow('write exploded')
+    transport.close()
   })
 
   it('stringifies non-Error write failures', async () => {
     const input = new PassThrough()
-    const output = {
+    const output = Object.assign(new EventEmitter(), {
       write() {
         throw 'write string'
       },
-    }
+    })
     const transport = new JsonRpcLineTransport(input, output as never)
 
     await expect(transport.request('write-fails', {})).rejects.toThrow('write string')
+    transport.close()
   })
 
   it('uses a fallback message for malformed JSON-RPC error responses', async () => {
