@@ -55,17 +55,21 @@ interface PendingRequest {
 }
 
 /**
- * Line-delimited endpoint over caller-owned streams. {@link start} attaches
- * listeners; {@link close} detaches them and rejects pending requests without
- * destroying the streams. Closure, input end, and input errors permanently reject
- * later outbound requests with the first failure; start does not reset that failure.
- * Missing request handlers return `-32601`; handler
- * failures return `-32603`. Notifications without a handler are dropped.
+ * Line-delimited endpoint over caller-owned streams. {@link start} attaches input
+ * listeners; outbound writes also observe output errors. {@link close} rejects
+ * pending requests without destroying the streams. Closure, input end and errors,
+ * and output write errors permanently reject pending and later outbound requests
+ * with the first failure; start does not reset that failure.
+ * Missing request handlers return `-32601`; handler failures return `-32603`.
+ * Notifications without a handler are dropped.
  */
 export class JsonRpcLineTransport implements JsonRpcTransportPeer {
   private buffer = ''
   private failure: Error | undefined
   private readonly decoder = new StringDecoder('utf8')
+  private outputErrorListenerAttached = false
+  private outputErrorListenerRemovalRequested = false
+  private pendingOutputWrites = 0
   private started = false
   private requestHandler: RequestHandler | undefined
   private notificationHandler: NotificationHandler | undefined
@@ -86,13 +90,15 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
   }
 
   /**
-   * Detach listeners and reject pending and future outbound requests. Safe before
+   * Detach input listeners and reject pending and future outbound requests. The
+   * output error listener remains until in-flight writes settle. Safe before
    * {@link start}; starting again does not reset the request failure.
    */
   close(): void {
     this.input.off('data', this.onData)
     this.input.off('error', this.onInputError)
     this.input.off('end', this.onInputEnd)
+    this.requestOutputErrorListenerRemoval()
     this.failPending(new Error('JSON-RPC transport closed'))
   }
 
@@ -171,7 +177,7 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
    */
   flush(): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      this.output.write('', (error) => {
+      this.writeOutput('', (error) => {
         if (error) reject(error)
         else resolve()
       })
@@ -195,6 +201,10 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
   }
 
   private readonly onInputError = (error: Error): void => {
+    this.failPending(error)
+  }
+
+  private readonly onOutputError = (error: Error): void => {
     this.failPending(error)
   }
 
@@ -264,7 +274,56 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
   }
 
   private write(message: Record<string, unknown>): void {
-    this.output.write(`${JSON.stringify(message)}\n`)
+    this.writeOutput(`${JSON.stringify(message)}\n`)
+  }
+
+  private writeOutput(chunk: string, callback?: (error?: Error | null) => void): void {
+    if (this.failure !== undefined) throw this.failure
+    this.attachOutputErrorListener()
+    this.pendingOutputWrites += 1
+    try {
+      this.output.write(chunk, (error) => {
+        if (error) this.failPending(error)
+        try {
+          callback?.(error)
+        } finally {
+          this.finishOutputWrite()
+        }
+      })
+    } catch (error) {
+      this.finishOutputWrite()
+      const failure = error instanceof Error ? error : new Error(String(error))
+      this.failPending(failure)
+      throw failure
+    }
+  }
+
+  private attachOutputErrorListener(): void {
+    if (this.outputErrorListenerAttached) return
+    this.outputErrorListenerAttached = true
+    this.output.on('error', this.onOutputError)
+  }
+
+  private requestOutputErrorListenerRemoval(): void {
+    if (!this.outputErrorListenerAttached) return
+    this.outputErrorListenerRemovalRequested = true
+    this.removeOutputErrorListenerWhenIdle()
+  }
+
+  private finishOutputWrite(): void {
+    this.pendingOutputWrites -= 1
+    if (this.pendingOutputWrites === 0 && this.outputErrorListenerRemovalRequested) {
+      setImmediate(() => {
+        this.removeOutputErrorListenerWhenIdle()
+      })
+    }
+  }
+
+  private removeOutputErrorListenerWhenIdle(): void {
+    if (!this.outputErrorListenerRemovalRequested || this.pendingOutputWrites > 0) return
+    this.output.off('error', this.onOutputError)
+    this.outputErrorListenerAttached = false
+    this.outputErrorListenerRemovalRequested = false
   }
 
   private failPending(error: Error): void {
