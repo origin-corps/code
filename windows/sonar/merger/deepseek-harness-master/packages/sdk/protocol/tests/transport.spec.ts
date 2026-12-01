@@ -72,6 +72,18 @@ describe('JsonRpcLineTransport', () => {
     b.close()
   })
 
+  it('returns an internal error when a handler resolves undefined', async () => {
+    const { a, b } = transportPair()
+    a.onRequest(async () => undefined)
+    a.start()
+    b.start()
+
+    await expect(b.request('undefined-result', {})).rejects.toMatchObject({ code: -32603 })
+
+    a.close()
+    b.close()
+  })
+
   it('rejects immediately on a pre-aborted signal without registering pending state', async () => {
     const { b } = transportPair()
     b.start()
