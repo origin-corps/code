@@ -304,6 +304,12 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
   private serializeFrame(message: Record<string, unknown>): string {
     const serialized = JSON.stringify(message)
     if (serialized === undefined) throw new TypeError('JSON-RPC frame could not be serialized')
+    if (Object.prototype.hasOwnProperty.call(message, 'result')) {
+      const encoded = JSON.parse(serialized) as Record<string, unknown>
+      if (!Object.prototype.hasOwnProperty.call(encoded, 'result')) {
+        throw new TypeError('JSON-RPC handler result could not be serialized')
+      }
+    }
     return serialized + '\n'
   }
 
