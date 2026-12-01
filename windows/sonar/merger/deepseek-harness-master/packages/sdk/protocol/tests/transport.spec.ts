@@ -60,6 +60,18 @@ describe('JsonRpcLineTransport', () => {
     b.close()
   })
 
+  it('returns an internal error when a handler result cannot be serialized', async () => {
+    const { a, b } = transportPair()
+    a.onRequest(async () => ({ value: 1n }))
+    a.start()
+    b.start()
+
+    await expect(b.request('unserializable-result', {})).rejects.toMatchObject({ code: -32603 })
+
+    a.close()
+    b.close()
+  })
+
   it('rejects immediately on a pre-aborted signal without registering pending state', async () => {
     const { b } = transportPair()
     b.start()
@@ -238,7 +250,7 @@ describe('JsonRpcLineTransport', () => {
       },
     })
     const transport = new JsonRpcLineTransport(input, output)
-    const outputClosed = once(output, 'close')
+    const outputClosed = new Promise<void>(resolve => output.once('close', () => resolve()))
     const uncaughtErrors: unknown[] = []
     const onUncaughtException = (uncaughtError: unknown): void => {
       uncaughtErrors.push(uncaughtError)
@@ -272,7 +284,7 @@ describe('JsonRpcLineTransport', () => {
       },
     })
     const transport = new JsonRpcLineTransport(input, output)
-    const outputClosed = once(output, 'close')
+    const outputClosed = new Promise<void>(resolve => output.once('close', () => resolve()))
     const uncaughtErrors: unknown[] = []
     const onUncaughtException = (uncaughtError: unknown): void => {
       uncaughtErrors.push(uncaughtError)
@@ -323,7 +335,7 @@ describe('JsonRpcLineTransport', () => {
     output.on('data', (chunk: Buffer | string) => {
       responseBuffer += String(chunk)
       for (;;) {
-        const newline = responseBuffer.indexOf('\\n')
+        const newline = responseBuffer.indexOf('\n')
         if (newline < 0) break
         const line = responseBuffer.slice(0, newline)
         responseBuffer = responseBuffer.slice(newline + 1)
@@ -336,7 +348,7 @@ describe('JsonRpcLineTransport', () => {
     input.write([
       JSON.stringify({ jsonrpc: '2.0', id: 'success', method: 'succeed' }),
       JSON.stringify({ jsonrpc: '2.0', id: 'failure', method: 'handler-fails' }),
-    ].join('\\n') + '\\n')
+    ].join('\n') + '\n')
     await bothHandlersStarted
     input.end()
     releaseHandlers()
@@ -359,7 +371,7 @@ describe('JsonRpcLineTransport', () => {
         setTimeout(() => callback(failure), 20)
       },
     })
-    const outputClosed = once(output, 'close')
+    const outputClosed = new Promise<void>(resolve => output.once('close', () => resolve()))
     const transport = new JsonRpcLineTransport(new PassThrough(), output)
     const uncaughtErrors: unknown[] = []
     const onUncaughtException = (uncaughtError: unknown): void => {

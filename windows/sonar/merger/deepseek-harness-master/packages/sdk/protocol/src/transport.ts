@@ -61,7 +61,7 @@ interface PendingRequest {
  * and output write errors permanently reject pending and later outbound requests
  * with the first failure; accepted inbound requests may still answer after input
  * termination while the output remains usable.
- * Missing request handlers return `-32601`; handler failures return `-32603`.
+ * Missing request handlers return `-32601`; handler failures and non-serializable results return `-32603`.
  * Notifications without a handler are dropped.
  */
 export class JsonRpcLineTransport implements JsonRpcTransportPeer {
@@ -256,26 +256,30 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
 
   private async handleIncomingRequest(id: JsonRpcId, method: string, params: Record<string, unknown>): Promise<void> {
     const handler = this.requestHandler
-    let response: Record<string, unknown>
+    let response: string
     if (!handler) {
-      response = { jsonrpc: '2.0', id, error: { code: -32601, message: `method not found: ${method}` } }
+      response = this.serializeFrame({
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32601, message: 'method not found: ' + method },
+      })
     } else {
       try {
         const result = await handler(method, params)
-        response = { jsonrpc: '2.0', id, result }
+        response = this.serializeFrame({ jsonrpc: '2.0', id, result })
       } catch (error) {
-        response = {
+        response = this.serializeFrame({
           jsonrpc: '2.0',
           id,
           error: { code: -32603, message: error instanceof Error ? error.message : String(error) },
-        }
+        })
       }
     }
 
     try {
       // A request accepted before input termination may still be answered.
       // Output failures are handled separately and must not trigger a second frame.
-      this.write(response, true)
+      this.writeOutput(response, undefined, true)
     } catch {
       // writeOutput records output failures; a closed transport cannot answer.
     }
@@ -297,8 +301,14 @@ export class JsonRpcLineTransport implements JsonRpcTransportPeer {
     pending.resolve(frame.result)
   }
 
+  private serializeFrame(message: Record<string, unknown>): string {
+    const serialized = JSON.stringify(message)
+    if (serialized === undefined) throw new TypeError('JSON-RPC frame could not be serialized')
+    return serialized + '\n'
+  }
+
   private write(message: Record<string, unknown>, allowAfterInputFailure = false): void {
-    this.writeOutput(`${JSON.stringify(message)}\n`, undefined, allowAfterInputFailure)
+    this.writeOutput(this.serializeFrame(message), undefined, allowAfterInputFailure)
   }
 
   private writeOutput(
