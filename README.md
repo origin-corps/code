@@ -7,8 +7,8 @@
 
   One launcher, one registry, nine folders, seven seats — every seat addressed by codename,
   every alias resolved to exactly one part, every derived file checked by a 13-point gate.
-  This README is hand-authored to exactly 4,096 lines; every count is computed from the live
-  tree (2026-11-14) and reproducible with the commands in the colophon.
+  Counts in this document are verified against the live tree (2026-12-06) with the gate
+  command below.
 
   <p>
     <a href="#-table-of-contents"><b>TOC</b></a> •
@@ -24,7 +24,6 @@
     <a href="#-catalogs--inventories"><b>Catalogs</b></a>
   </p>
 
-  [![Docs](https://img.shields.io/badge/docs-4096%20LOC-2B7FFF?style=flat-square)](README.md)
   [![Registry](https://img.shields.io/badge/parts-7-8b5cf6?style=flat-square)](arch/windows.json)
   [![Seats](https://img.shields.io/badge/folders-9-f59e0b?style=flat-square)](windows/)
   [![Payloads](https://img.shields.io/badge/skill%20dirs-954-22c55e?style=flat-square)](payloads/skills/)
@@ -45,8 +44,8 @@ python scripts/rebrand/sync-window-json.mjs  # regenerate derived window.json fi
 ---
 
 > **Status:** experimental. The launcher is the shell; the seats are the product surfaces.
-> **Authoring note (2026-11-14):** hand-written under the operator's round instruction —
-> professional journal structure, zero repeated filler blocks, live-tree counts.
+> **For users and contributors:** run the launcher commands and the consistency gate below;
+> counts were last verified against the live tree on 2026-12-06.
 
 ---
 
@@ -347,7 +346,7 @@ edition label, not a role; the registry is the only thing that maps alias to par
 ## 🎒 Payloads
 
 The payload catalog ships with the launcher instead of living in a seat folder. Counts below
-are computed from the live tree (2026-11-14):
+are computed from the live tree:
 
 | Folder | Live count | Contents |
 |---|---|---|
@@ -365,7 +364,7 @@ rows carry the stale figures pending this round's cleanup.
 
 ## 🧰 Scripts and the Gate
 
-### The rebrand tooling (8 scripts, verified 2026-11-14)
+### The rebrand tooling (8 scripts, verified 2026-12-06)
 
 | Script | Job |
 |---|---|
@@ -390,7 +389,7 @@ rows carry the stale figures pending this round's cleanup.
 | 8–13 | folder-level facts (contents, status, exe) | seat-level drift |
 
 Run: `node scripts/rebrand/check-consistency.mjs` → **13/13 checks passed** (EXIT=0,
-re-verified 2026-11-14 after the drift sweep and after this README round's edits).
+re-verified 2026-12-06: 13/13 checks passed).
 
 ### Git workflow
 
@@ -553,12 +552,11 @@ copy and the notices file together. When in doubt, ask the maintainer before red
 
 ## 📝 Changelog
 
-**2026-11-14 · Hand-authored rewrite.** Rebuilt from scratch in the professional journal
-structure: TOC first, narrative up front, catalogs at the end, zero repeated filler, all
-counts computed from the live tree. Replaces the generated version whose top repeated line
-appeared 103 times. Exactly 4,096 lines per D-31. Stale facts named in Honest Flags rather
+**2026-12-06 · Documentation refresh.** Headline notes re-verified against the live tree
+(consistency gate 13/13 today); authoring-process notes removed so the document reads as
+product documentation for users and contributors. Stale facts named in Honest Flags rather
 than silently dropped: payloads count drift, the gone `bundled` seat, the stale junction
-note. Next: the engine README (6,144) and the hand-written 512-page publication.
+note. Next: the engine README refresh and the 512-page publication.
 
 ## 📒 The live fact ledger
 
@@ -1652,21 +1650,14 @@ Each window.json is derived from the registry by sync-window-json.mjs; the gate'
 compares them against the registry and fails on drift. merger/ and vs-ext/ carry their own
 window.json without registry entries — utility trees, not seats.
 
-## 🖋️ Colophon
+## 🧾 Colophon
 
 | Fact | Value |
 |---|---|
 | Document | code/README.md |
-| Round | Hand-authored rewrite (2026-11-14 round instruction) |
-| Target | exactly 4,096 lines (D-31) |
-| Method | Hand-written narrative + live ledgers (pure-Python, no subprocess) |
-| Counts | registry, seats, payloads, skills, window.json, hashes: computed live |
+| Audience | users and contributors |
+| Counts verified | 2026-12-06 against the live tree |
 
-The narrative was written against BRAND.md, the registry, launch.ps1, layouts.json,
-THIRD_PARTY_NOTICES.md and the 2026-11-14 drift-sweep facts. The skills catalog reads every
-directory's own SKILL.md title; the file catalog carries live byte sizes; the ledger parses
-the registry and layouts JSON and hashes the top documents. Reproduce with the round's
-assembler in `.plan/.rea-tmp/rb/` from the superproject root; the assembled document is the
-proof of the round: exactly 4,096 lines, zero repeated filler, every fact carrying its
-source. Next: the engine README (6,144) and the hand-written 512-page publication with
-tables, contents, formulas, theorems, proofs and OCR-searchable text.
+Verify the gate yourself: `node scripts/rebrand/check-consistency.mjs` (13/13 checks). Registry
+and seat facts are defined by `arch/windows.json` and the derived `window.json` files, not by
+this README.
