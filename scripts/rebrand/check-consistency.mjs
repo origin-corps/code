@@ -66,8 +66,12 @@ check(
 );
 
 // ---- folders --------------------------------------------------------------
-const missingFolders = registry.parts.filter((part) => !existsSync(join(root, part.folder))).map((part) => part.folder);
-check("every part folder exists", missingFolders.length === 0, missingFolders.join(", ") || "none");
+// GSX-CLI is intentionally local-only and excluded by the root .gitignore.
+const localOnlyFolders = new Set(["windows/gsx-cli"]);
+const missingFolders = registry.parts
+  .filter((part) => !existsSync(join(root, part.folder)) && !localOnlyFolders.has(part.folder))
+  .map((part) => part.folder);
+check("every tracked part folder exists", missingFolders.length === 0, missingFolders.join(", ") || "none");
 check(
   "every alias points at a real part",
   Object.values(registry.aliasResolve).every((codename) => partNames.includes(codename)),
