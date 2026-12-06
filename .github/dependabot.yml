@@ -1,0 +1,26 @@
+version: 2
+
+# The contribution policy limits automated edits to project-owned files.
+# Imported application trees and bundled payloads are intentionally not
+# enrolled in version updates until their maintenance scope is explicitly
+# approved. Keep GitHub Actions references maintained here.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "04:30"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-non-breaking:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "chore(deps)"
