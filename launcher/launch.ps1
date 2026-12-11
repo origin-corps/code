@@ -45,7 +45,12 @@ if (-not $entry) {
 $folder = Join-Path $root $entry.folder
 switch ($entry.codename) {
   "Ingot" {
-    if (-not (Test-Path (Join-Path $folder "package.json"))) { "Ingot has no package.json at " + $folder; exit 1 }
+    $manifest = Join-Path $folder "package.json"
+    if (-not (Test-Path $manifest)) { "Ingot has no package.json at " + $folder; exit 1 }
+    $ingotPkg = Get-Content $manifest -Raw | ConvertFrom-Json
+    $devDesktop = $ingotPkg.scripts.'dev:desktop'
+    if (-not $devDesktop) { "Ingot package.json has no 'dev:desktop' script at " + $manifest + " - cannot start the desktop seat"; exit 1 }
+    if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { "Ingot needs pnpm on PATH to run 'pnpm dev:desktop'"; exit 1 }
     Push-Location $folder
     try { & pnpm dev:desktop } finally { Pop-Location }
   }
