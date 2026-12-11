@@ -364,16 +364,45 @@ rows carry the stale figures pending this round's cleanup.
 
 ## 🧰 Scripts and the Gate
 
-### The rebrand tooling (8 scripts, verified 2026-12-06)
+### The rebrand tooling (9 scripts, verified 2026-12-11)
 
 | Script | Job |
 |---|---|
 | `check-consistency.mjs` | the 13-point gate: registry ↔ folders ↔ launcher ↔ derived files |
+| `check-ingot-contract.mjs` | the Ingot (ZCode) launch contract: registry entry ↔ seat entry points |
+| `check-ingot-contract.test.mjs` | regression tests for the contract validator (negative paths included) |
 | `sync-window-json.mjs` | writes every `window.json` from the registry |
 | `fix-sonar-dsh.mjs` | the DSH seat fixes (Sonar) |
 | `fix-zenix.mjs` | the Zenix seat fixes |
 | `migrate-arch.mjs` | the arch migration (historical; carries a `inbuilt` comment) |
 | `rename-parts.mjs` / `rename-parts-2.mjs` / `rename-parts-3.mjs` | the rename sweeps (historical) |
+
+### The Ingot launch contract
+
+The Ingot seat (`windows/ingot`, alias Max) is the vendored ZCode monorepo. The launcher only
+starts it through `windows/ingot/package.json` → `pnpm dev:desktop`, so the contract is checked
+read-only by `check-ingot-contract.mjs` (it never edits, builds, copies or reformats the
+vendor source):
+
+| Entry point | Expected | Checked |
+|---|---|---|
+| registry | Ingot / Max / `windows/ingot` / present, `aliasResolve.Max = Ingot` | `arch/windows.json`, `windows/ingot/window.json` |
+| `code-fusion` | root package name; `engines.node` + `.nvmrc` | `windows/ingot/package.json` |
+| `dev:desktop` | → `dev:desktop:prod` → `node scripts/dev-desktop-env.mjs production` | script chain, `scripts/dev-desktop-env.mjs` |
+| `@origin-ai/cf-*` | every `packages/*` manifest; `@origin-ai/cf-desktop` has `dev:runtime` | `packages/*/package.json`, `pnpm-workspace.yaml` |
+| `cf-cli` | `apps/cli` is `cf-cli`; `apps/cli/packages/cli` is `@origin-ai/cf-cli`, bin `cf` → `./dist/cf.cjs`, source `src/main.ts` | the two `package.json` files |
+
+Run:
+
+```powershell
+node scripts/rebrand/check-ingot-contract.mjs          # 26/26 checks passed
+node --test scripts/rebrand/check-ingot-contract.test.mjs   # 5 tests, 5 pass
+```
+
+A missing or renamed entry point prints a named `FAIL` line with the exact path and expected
+value (and a hint), then exits 1. The same guard runs in
+`.github/workflows/codefusion-guardrails.yml`, and `launch.ps1 max` now checks for the
+`dev:desktop` script and `pnpm` before starting instead of failing silently.
 
 ### The 13-point consistency gate
 

@@ -44,6 +44,13 @@ jobs:
         run: |
           node --check scripts/rebrand/check-consistency.mjs
           node --check scripts/rebrand/sync-window-json.mjs
+          node --check scripts/rebrand/check-ingot-contract.mjs
 
       - name: Run registry, layout, launcher, and folder consistency gate
         run: node scripts/rebrand/check-consistency.mjs
+
+      - name: Verify the Ingot seat launch contract
+        run: node scripts/rebrand/check-ingot-contract.mjs
+
+      - name: Test the Ingot contract validator (negative paths included)
+        run: node --test scripts/rebrand/check-ingot-contract.test.mjs
