@@ -38,6 +38,9 @@
 .\launch.ps1 studio             # alias -> Onyx, starts Onyx.exe
 .\launch.ps1 max                # alias -> Ingot, runs pnpm dev:desktop
 node scripts/rebrand/check-consistency.mjs   # 13/13 gate
+node scripts/rebrand/check-onyx.mjs          # Onyx source + launch-contract smoke check
+node scripts/rebrand/check-ingot-contract.mjs # Ingot launch-contract validation (26 checks)
+node --test scripts/rebrand/check-onyx.test.mjs scripts/rebrand/check-ingot-contract.test.mjs
 python scripts/rebrand/sync-window-json.mjs  # regenerate derived window.json files
 ```
 
@@ -364,18 +367,47 @@ rows carry the stale figures pending this round's cleanup.
 
 ## 🧰 Scripts and the Gate
 
-### The rebrand tooling (9 scripts, verified 2026-12-11)
+### The rebrand tooling (10 production scripts + 2 regression-test files, verified 2026-12-14)
 
 | Script | Job |
 |---|---|
 | `check-consistency.mjs` | the 13-point gate: registry ↔ folders ↔ launcher ↔ derived files |
-| `check-ingot-contract.mjs` | the Ingot (ZCode) launch contract: registry entry ↔ seat entry points |
-| `check-ingot-contract.test.mjs` | regression tests for the contract validator (negative paths included) |
+| `check-onyx.mjs` | Onyx (Studio) smoke check: configured VS Code OSS source + `Onyx.exe` launch contract |
+| `check-onyx.test.mjs` | regression tests for the Onyx smoke check |
+| `check-ingot-contract.mjs` | Ingot (ZCode) launch contract: registry entry ↔ seat entry points |
+| `check-ingot-contract.test.mjs` | regression tests for the Ingot contract validator (negative paths included) |
 | `sync-window-json.mjs` | writes every `window.json` from the registry |
 | `fix-sonar-dsh.mjs` | the DSH seat fixes (Sonar) |
 | `fix-zenix.mjs` | the Zenix seat fixes |
 | `migrate-arch.mjs` | the arch migration (historical; carries a `inbuilt` comment) |
 | `rename-parts.mjs` / `rename-parts-2.mjs` / `rename-parts-3.mjs` | the rename sweeps (historical) |
+
+### The 13-point consistency gate
+
+| # | Check | What it catches |
+|---|---|---|
+| 1 | `arch/windows.json` parses | registry corruption |
+| 2 | every part folder exists (or is explicitly empty) | seat pointing at a missing tree |
+| 3 | every alias resolves to exactly one part | alias drift |
+| 4 | every assigned alias is on the ladder | ladder drift |
+| 5 | layout mapping agrees with the registry | launcher card ↔ registry mismatch |
+| 6 | launcher cards ↔ registry one-to-one | missing or extra cards |
+| 7 | `window.json` files are derived, not hand-edited | manual drift of derived files |
+| 8–13 | folder-level facts (contents, status, exe) | seat-level drift |
+
+Run: `node scripts/rebrand/check-consistency.mjs` → **13/13 checks passed** (EXIT=0,
+re-verified 2026-12-06: 13/13 checks passed).
+
+### The Onyx smoke check
+
+Run: `node scripts/rebrand/check-onyx.mjs`
+
+The check reads `arch/windows.json` and `arch/layouts.json`, then verifies the configured
+VS Code OSS host (`windows/onyx/SOURCE/vscode-main`), the `Onyx.exe` executable and the
+launcher's start-with-seat-folder contract. It reports a missing source tree separately from a
+missing executable, and only stats the vendored `SOURCE/` tree — it never reads or rewrites it.
+Because `SOURCE/` and `Onyx.exe` are git-ignored, run the command on a populated Onyx seat.
+The logic is covered by `node --test scripts/rebrand/check-onyx.test.mjs`.
 
 ### The Ingot launch contract
 
@@ -403,22 +435,6 @@ A missing or renamed entry point prints a named `FAIL` line with the exact path 
 value (and a hint), then exits 1. The same guard runs in
 `.github/workflows/codefusion-guardrails.yml`, and `launch.ps1 max` now checks for the
 `dev:desktop` script and `pnpm` before starting instead of failing silently.
-
-### The 13-point consistency gate
-
-| # | Check | What it catches |
-|---|---|---|
-| 1 | `arch/windows.json` parses | registry corruption |
-| 2 | every part folder exists (or is explicitly empty) | seat pointing at a missing tree |
-| 3 | every alias resolves to exactly one part | alias drift |
-| 4 | every assigned alias is on the ladder | ladder drift |
-| 5 | layout mapping agrees with the registry | launcher card ↔ registry mismatch |
-| 6 | launcher cards ↔ registry one-to-one | missing or extra cards |
-| 7 | `window.json` files are derived, not hand-edited | manual drift of derived files |
-| 8–13 | folder-level facts (contents, status, exe) | seat-level drift |
-
-Run: `node scripts/rebrand/check-consistency.mjs` → **13/13 checks passed** (EXIT=0,
-re-verified 2026-12-06: 13/13 checks passed).
 
 ### Git workflow
 
