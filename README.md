@@ -38,6 +38,7 @@
 .\launch.ps1 studio             # alias -> Onyx, starts Onyx.exe
 .\launch.ps1 max                # alias -> Ingot, runs pnpm dev:desktop
 node scripts/rebrand/check-consistency.mjs   # 13/13 gate
+node scripts/rebrand/check-onyx.mjs          # Onyx source + launch-contract smoke check
 python scripts/rebrand/sync-window-json.mjs  # regenerate derived window.json files
 ```
 
@@ -364,11 +365,12 @@ rows carry the stale figures pending this round's cleanup.
 
 ## 🧰 Scripts and the Gate
 
-### The rebrand tooling (8 scripts, verified 2026-12-06)
+### The rebrand tooling (9 scripts)
 
 | Script | Job |
 |---|---|
 | `check-consistency.mjs` | the 13-point gate: registry ↔ folders ↔ launcher ↔ derived files |
+| `check-onyx.mjs` | Onyx (Studio) smoke check: configured VS Code OSS source + `Onyx.exe` launch contract |
 | `sync-window-json.mjs` | writes every `window.json` from the registry |
 | `fix-sonar-dsh.mjs` | the DSH seat fixes (Sonar) |
 | `fix-zenix.mjs` | the Zenix seat fixes |
@@ -390,6 +392,17 @@ rows carry the stale figures pending this round's cleanup.
 
 Run: `node scripts/rebrand/check-consistency.mjs` → **13/13 checks passed** (EXIT=0,
 re-verified 2026-12-06: 13/13 checks passed).
+
+### The Onyx smoke check
+
+Run: `node scripts/rebrand/check-onyx.mjs`
+
+The check reads `arch/windows.json` and `arch/layouts.json`, then verifies the configured
+VS Code OSS host (`windows/onyx/SOURCE/vscode-main`), the `Onyx.exe` executable and the
+launcher's start-with-seat-folder contract. It reports a missing source tree separately from a
+missing executable, and only stats the vendored `SOURCE/` tree — it never reads or rewrites it.
+Because `SOURCE/` and `Onyx.exe` are git-ignored, run the command on a populated Onyx seat.
+The logic is covered by `node --test scripts/rebrand/check-onyx.test.mjs`.
 
 ### Git workflow
 
