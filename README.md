@@ -28,7 +28,7 @@
   [![Seats](https://img.shields.io/badge/folders-9-f59e0b?style=flat-square)](windows/)
   [![Payloads](https://img.shields.io/badge/skill%20dirs-954-22c55e?style=flat-square)](payloads/skills/)
   [![Gate](https://img.shields.io/badge/consistency-13%2F13-16a34a?style=flat-square)](scripts/rebrand/check-consistency.mjs)
-  [![Submodule](https://img.shields.io/badge/pin-1e72c52e0-0ea5e9?style=flat-square)](https://github.com/origin-labs-ai/code)
+  [![Submodule](https://img.shields.io/badge/pin-1e72c52e0-0ea5e9?style=flat-square)](https://github.com/origin-corps/code)
 </div>
 
 ---
@@ -439,7 +439,7 @@ value (and a hint), then exits 1. The same guard runs in
 ### Git workflow
 
 The `code` submodule tracks `main`; the checkout's remote is
-`https://github.com/origin-labs-ai/code.git`. A component commit lands here first, then is
+`https://github.com/origin-corps/code.git`. A component commit lands here first, then is
 pinned in the superproject. Backups are untracked; the drift sweep's fixes are documented in
 the superproject's TODO-TREE (T14.7).
 
@@ -459,7 +459,7 @@ sync script.
 ## 📚 Provenance
 
 `THIRD_PARTY_NOTICES.md` catalogs every vendored component with its upstream and licence, and
-names the takedown URL (`https://github.com/origin-labs-ai/code/issues`). The vendored set
+names the takedown URL (`https://github.com/origin-corps/code/issues`). The vendored set
 includes the payload skills (with `ADDED-SKILLS.md` as the provenance table for the 29 `ds-*`
 skills + hallmark), the extras zips, the DSH effort-slider plugin (MIT, v0.9.4, 38/38 tests)
 and the seat sources (ZCode/Zhipu, VS Code OSS, OpenAI Codex MSIX, opencode/MiMoCode, Qoder,
@@ -592,7 +592,7 @@ regenerated per addition. Attribution fixes are applied to the vendored copy and
 
 The `code` workspace carries imported source trees, installers and payloads whose licences are
 not automatically granted by the repository. `THIRD_PARTY_NOTICES.md` catalogs them; the
-takedown URL is `https://github.com/origin-labs-ai/code/issues`. Attribution fixes move the
+takedown URL is `https://github.com/origin-corps/code/issues`. Attribution fixes move the
 copy and the notices file together. When in doubt, ask the maintainer before redistributing.
 
 ## 📝 Changelog
