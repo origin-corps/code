@@ -39,6 +39,8 @@
 .\launch.ps1 max                # alias -> Ingot, runs pnpm dev:desktop
 node scripts/rebrand/check-consistency.mjs   # 13/13 gate
 node scripts/rebrand/check-onyx.mjs          # Onyx source + launch-contract smoke check
+node scripts/rebrand/check-ingot-contract.mjs # Ingot launch-contract validation (26 checks)
+node --test scripts/rebrand/check-onyx.test.mjs scripts/rebrand/check-ingot-contract.test.mjs
 python scripts/rebrand/sync-window-json.mjs  # regenerate derived window.json files
 ```
 
@@ -365,12 +367,15 @@ rows carry the stale figures pending this round's cleanup.
 
 ## 🧰 Scripts and the Gate
 
-### The rebrand tooling (9 scripts)
+### The rebrand tooling (10 production scripts + 2 regression-test files, verified 2026-12-14)
 
 | Script | Job |
 |---|---|
 | `check-consistency.mjs` | the 13-point gate: registry ↔ folders ↔ launcher ↔ derived files |
 | `check-onyx.mjs` | Onyx (Studio) smoke check: configured VS Code OSS source + `Onyx.exe` launch contract |
+| `check-onyx.test.mjs` | regression tests for the Onyx smoke check |
+| `check-ingot-contract.mjs` | Ingot (ZCode) launch contract: registry entry ↔ seat entry points |
+| `check-ingot-contract.test.mjs` | regression tests for the Ingot contract validator (negative paths included) |
 | `sync-window-json.mjs` | writes every `window.json` from the registry |
 | `fix-sonar-dsh.mjs` | the DSH seat fixes (Sonar) |
 | `fix-zenix.mjs` | the Zenix seat fixes |
@@ -403,6 +408,33 @@ launcher's start-with-seat-folder contract. It reports a missing source tree sep
 missing executable, and only stats the vendored `SOURCE/` tree — it never reads or rewrites it.
 Because `SOURCE/` and `Onyx.exe` are git-ignored, run the command on a populated Onyx seat.
 The logic is covered by `node --test scripts/rebrand/check-onyx.test.mjs`.
+
+### The Ingot launch contract
+
+The Ingot seat (`windows/ingot`, alias Max) is the vendored ZCode monorepo. The launcher only
+starts it through `windows/ingot/package.json` → `pnpm dev:desktop`, so the contract is checked
+read-only by `check-ingot-contract.mjs` (it never edits, builds, copies or reformats the
+vendor source):
+
+| Entry point | Expected | Checked |
+|---|---|---|
+| registry | Ingot / Max / `windows/ingot` / present, `aliasResolve.Max = Ingot` | `arch/windows.json`, `windows/ingot/window.json` |
+| `code-fusion` | root package name; `engines.node` + `.nvmrc` | `windows/ingot/package.json` |
+| `dev:desktop` | → `dev:desktop:prod` → `node scripts/dev-desktop-env.mjs production` | script chain, `scripts/dev-desktop-env.mjs` |
+| `@origin-ai/cf-*` | every `packages/*` manifest; `@origin-ai/cf-desktop` has `dev:runtime` | `packages/*/package.json`, `pnpm-workspace.yaml` |
+| `cf-cli` | `apps/cli` is `cf-cli`; `apps/cli/packages/cli` is `@origin-ai/cf-cli`, bin `cf` → `./dist/cf.cjs`, source `src/main.ts` | the two `package.json` files |
+
+Run:
+
+```powershell
+node scripts/rebrand/check-ingot-contract.mjs          # 26/26 checks passed
+node --test scripts/rebrand/check-ingot-contract.test.mjs   # 5 tests, 5 pass
+```
+
+A missing or renamed entry point prints a named `FAIL` line with the exact path and expected
+value (and a hint), then exits 1. The same guard runs in
+`.github/workflows/codefusion-guardrails.yml`, and `launch.ps1 max` now checks for the
+`dev:desktop` script and `pnpm` before starting instead of failing silently.
 
 ### Git workflow
 
