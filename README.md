@@ -1892,3 +1892,19 @@ payload `skills/` listing runs past 120 entries, so this README
 asserts no payload total. The effort slider lives at
 `slider/effort/`; its Sonar integration and Zenix port remain
 parked by recorded decision.
+
+**Recent-commit audit (2026-12-18).** Already reflected in the
+`docs/` set and re-verified live: the Ingot launch-contract
+validator and the Onyx editor-seat smoke check (with unit tests)
+were merged before this documentation pass and are the seam
+guards indexed in `docs/scripts-and-rebrand/`; dependabot grouped
+bumps landed before the docs commits; stale remote links were
+corrected in own documentation only, with vendored payload
+contents untouched. Seat top-level counts re-read at audit match
+the seat pages exactly (ingot 48, onyx 26, gsx-cli 19, codeix 2,
+zingma 2, sonar 2, zenix 2, merger 1, vs-ext 1), and no seat-shape
+change has landed since. Remaining launcher-side work is the
+parked slider integrations (Sonar and Zenix, by decision) and
+engine-side programmes (VL-JEPA research recorded in the
+superproject set, not implemented; training waves and backend
+verification owned by the engine records).
