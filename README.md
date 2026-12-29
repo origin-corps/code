@@ -1,5 +1,7 @@
 <div align="center">
-  <img src="docs/assets/logo.jpg" alt="CodeFusion" width="96" />
+  <img src="docs/assets/F.png" alt="Fusion" width="200" />
+  <img src="docs/assets/TF.png" alt="Transformers-Fusion" width="200" />
+  <img src="docs/assets/CF.jpg" alt="CodeFusion" width="200" />
 
   # CodeFusion
 
@@ -9,18 +11,6 @@
   every alias resolved to exactly one part, every derived file checked by a 13-point gate.
   Counts in this document are verified against the live tree (2026-12-06) with the gate
 
-  > **Documentation update (2026-12-17):** `docs/` is now the deep
-  > launcher documentation set in nine categories:
-  > `getting-started/`, `launcher/`, `registry-and-seats/` (with one
-  > live-listing page per seat under `seats/`), `payloads-and-skills/`,
-  > `slider/`, `scripts-and-rebrand/`, `brand/`, `troubleshooting/`,
-  > and `planning/`. Every markdown page is at least 128 lines; the
-  > set index (`docs/README.md`) exceeds 256 lines. Live seat shapes
-  > corrected in this set: sonar contains `merger/` plus
-  > `window.json` (not empty), codeix top level is `layout/` plus
-  > `window.json`, onyx holds a built app plus `SOURCE/`, vs-ext is a
-  > single `.vsix` payload, and the payload `skills/` listing runs
-  > past 120 entries (no total asserted). See `docs/README.md`.
   command below.
 
   <p>
