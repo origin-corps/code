@@ -1839,6 +1839,24 @@ README logos come from the operator asset library
 Transformers `TF.png`, `TF_00.png`; ORIGIN variants). The copy
 used by this README header lives at `docs/assets/logo.jpg`.
 
+## Source-of-truth audit (2026-12-29)
+
+Living statements in this file were re-checked against current
+sources; dated sections keep era labels.
+
+| Topic | Source of truth | Value at audit |
+|---|---|---|
+| Registry and aliases | `arch/windows.json` plus consistency gate | 13-check gate; every alias resolves to exactly one seat |
+| Seat shapes | Live `windows/` listings | ingot 48, onyx 26, gsx-cli 19, codeix 2, zingma 2, sonar 2, zenix 2, merger 1, vs-ext 1 top-level entries |
+| Payloads | Live `payloads/` listing | 10 categories; skills listing past 120 entries (no total asserted) |
+| Slider | Live `slider/effort/` listing | 15 entries; Sonar integration and Zenix port parked by decision |
+| Plan references | Presence-checked | The single grind-tree reference resolves via the superproject plan-record summary in `fusion/docs/telemetry-and-planning/` |
+| Licence | Root `LICENSE` (MIT) | Mirrored at `licenses/LICENSE` |
+
+Counts in dated sections of this file describe their refresh
+era. Current counts are the live listings above, re-read in the
+quoting change.
+
 ## 🧾 Colophon
 
 | Fact | Value |
