@@ -587,7 +587,8 @@ regenerated per addition. Attribution fixes are applied to the vendored copy and
 9. `payloads/README.md` + per-seat payloads READMEs — layout + how-to-add.
 10. `PROGRESS.md` — the Code Swing session record.
 11. Fusion superproject README — the cross-repo facts and D-01..D-31.
-12. `.plan/telemetry/TODO-TREE.md` — the grind queue (T14.7, T15.5).
+12. Plan-record grind queue — the ordered task queue (presence-checked; summarized in
+    `fusion/docs/telemetry-and-planning/README.md`).
 
 ## 📜 License
 
