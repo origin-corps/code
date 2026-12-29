@@ -5,9 +5,9 @@
 
   **The Windows launcher workspace of the Fusion superproject.**
 
-  One launcher, one registry, nine folders, seven seats - every seat addressed by codename,
-  every alias resolved to exactly one part, every derived file checked by a 13-point gate.
-  Counts in this document are verified against the live tree (2026-12-06) with the gate
+  One launcher, one registry, nine folders, seven registry parts - every part addressed by codename,
+  every alias resolved to exactly one part, and the registry, layouts, launcher, and folders
+  checked by a 13-point gate. Counts in this document are verified against the live tree (2026-12-29) with the gate
 
   command below.
 
@@ -29,27 +29,28 @@
   [![Seats](https://img.shields.io/badge/folders-9-f59e0b?style=flat-square)](windows/)
   [![Payloads](https://img.shields.io/badge/skill%20dirs-954-22c55e?style=flat-square)](payloads/skills/)
   [![Gate](https://img.shields.io/badge/consistency-13%2F13-16a34a?style=flat-square)](scripts/rebrand/check-consistency.mjs)
-  [![Submodule](https://img.shields.io/badge/pin-1e72c52e0-0ea5e9?style=flat-square)](https://github.com/origin-corps/code)
+  [![Submodule](https://img.shields.io/badge/pin-3213e9dc7-0ea5e9?style=flat-square)](https://github.com/origin-corps/code)
 </div>
 
 ---
 
 ```powershell
-.\launch.ps1                    # list parts + aliases
-.\launch.ps1 studio             # alias -> Onyx, starts Onyx.exe
-.\launch.ps1 max                # alias -> Ingot, runs pnpm dev:desktop
+.\launcher\launch.ps1                    # list parts + aliases
+.\launcher\launch.ps1 studio             # alias -> Onyx, starts Onyx.exe
+.\launcher\launch.ps1 max                # alias -> Ingot, runs pnpm dev:desktop
 node scripts/rebrand/check-consistency.mjs   # 13/13 gate
-node scripts/rebrand/check-onyx.mjs          # Onyx source + launch-contract smoke check
+node scripts/rebrand/check-onyx.mjs          # Onyx built-app + source smoke check (14 checks)
 node scripts/rebrand/check-ingot-contract.mjs # Ingot launch-contract validation (26 checks)
 node --test scripts/rebrand/check-onyx.test.mjs scripts/rebrand/check-ingot-contract.test.mjs
-python scripts/rebrand/sync-window-json.mjs  # regenerate derived window.json files
+node scripts/rebrand/sync-window-json.mjs  # regenerate derived window.json files
 ```
 
 ---
 
 > **Status:** experimental. The launcher is the shell; the seats are the product surfaces.
 > **For users and contributors:** run the launcher commands and the consistency gate below;
-> counts were last verified against the live tree on 2026-12-06.
+> counts were last verified against the live tree on 2026-12-29 (gate 13/13; Ingot contract
+> 26/26; Onyx check 14/14).
 
 ---
 
@@ -85,13 +86,15 @@ and one naming authority:
 - **A launcher with no product logic.** It reads `arch/windows.json`, resolves an alias, and
   starts the two seats that have an entry point. Nothing more.
 - **A registry as the single source of truth.** Codename, alias, folder, contents, status —
-  one JSON file; `window.json` per seat and the launcher cards are derived from it.
+  one JSON file; per-seat `window.json` files are regenerated from it by the sync script, and
+  the launcher's two cards are checked against it by the gate.
 - **A naming authority that separates decided from undecided.** `BRAND.md` says what is fixed
   (aliases, ladder, provenance-as-fact) and refuses to invent what is not (roles).
 - **Payloads that ship with the launcher**, cataloged file-by-file with full sha256 manifests,
-  so a checkout never looks broken — even the empty seats say "intentionally empty".
-- **A gate that catches drift.** 13 checks: registry ↔ folders ↔ launcher cards ↔ derived
-  files. A red gate stops the step.
+  so a checkout never looks broken. Seat shapes are stated from live listings, including where
+  a registry status string and the live folder differ.
+- **A gate that catches drift.** 13 checks: registry ↔ layouts ↔ launcher title, manifest, and
+  cards ↔ tracked folders. A red gate stops the step.
 
 ### Why?
 
@@ -99,7 +102,8 @@ and one naming authority:
 - **No alias drift.** One alias per part; a repeated spelling is a documentation defect (D-29).
 - **Provenance is a fact, not a name.** Zephium, opencode, OpenAI Codex, Qoder, DeepSeek and
   Claude describe where a tree came from — never what a part is called.
-- **The seat folders stay honest.** Status `present` or `empty`, never invented.
+- **The seat folders stay honest.** Registry status is `present` or `empty` as recorded in
+  `arch/windows.json`; live folder shapes are listed separately and never invented.
 
 ---
 
@@ -113,7 +117,7 @@ and one naming authority:
 2. **The junction that wasn't.** `windows/onyx` was once a junction to `windows/obsidian`;
    today it is a real folder (verified: not a reparse point), and the registry's junction note
    is the stale line pending cleanup.
-3. **The seat that pretends to be main.** Ingot is the largest tree on disk (3.9 GB) — and
+3. **The seat that pretends to be main.** Ingot is the monorepo tree — and
    BRAND.md's rule is explicit: size says size, **Ingot is not the main part**. Roles are not
    assigned; the alias registry is.
 
@@ -130,26 +134,26 @@ and the rebrand tooling.
 
 | Piece | Path | Job |
 |---|---|---|
-| Launcher Desktop | `launcher/` | index.html + launch.ps1 + window.json — "Launcher" window |
+| Launcher Desktop | `launcher/` | index.html + launch.ps1 + window.json + README.md (4 files) — "Launcher" window |
 | Registry | `arch/windows.json` | codename, alias, folder, contents, status per part |
 | Typed mirror | `arch/brand.ts` | `findPart()` / `findPartByAlias()` / `resolvePart()` |
 | Layouts | `arch/layouts.json` | in-app layout picker: Lite..Ultra + GSX-CLI |
-| Seats | `windows/<codename>/` | nine folders, seven registry parts |
-| Payloads | `payloads/` | skills, extras, agents, plugins — with per-file manifests |
-| Tooling | `scripts/rebrand/` | rename, sync, consistency (8 scripts) |
+| Seats | `windows/<codename>/` | nine folders, seven registry parts, two utility folders |
+| Payloads | `payloads/` | ten categories (agents, commands, extras, hooks, loops, mcps, mods, plugins, settings, skills) plus `CONFLICT.md` and `README.md` |
+| Tooling | `scripts/rebrand/` | rename, sync, consistency and seat guards (12 files) |
 | Naming | `BRAND.md` | what is decided and what is not |
 | Notices | `THIRD_PARTY_NOTICES.md` | vendored components + takedown URL |
 
 The product name is **CodeFusion**; the launcher's window title is **Launcher**; the seats are
-addressed by codename. The workspace is pinned in the superproject at `1e72c52e0`
-(`recovery-2026-11-01-10-g1e72c52e0`) and tracks `main`.
+addressed by codename. The workspace is pinned in the superproject at `3213e9dc7` (verified by
+`git submodule status` from the superproject root on 2026-12-29) and tracks `main`.
 
 ## 🚀 The Launcher Desktop
 
 The launcher is the smallest honest surface: it lists the registry, resolves an alias, starts
 the two seats with an entry point, and fails loud. The walkthrough follows `launch.ps1`.
 
-### The flow (launch.ps1, 63 lines)
+### The flow (launcher/launch.ps1, 68 lines)
 
 ```powershell
 param([Parameter(Position = 0)][string]$Part)          # "onyx" or "studio"
@@ -158,7 +162,7 @@ $registry = Get-Content (Join-Path $root "arch\windows.json") -Raw | ConvertFrom
 ```
 
 1. **No argument → list.** Prints CODENAME / ALIAS / FOLDER / STATUS / CONTENTS for all seven
-   parts, then the ladder order and the retired aliases.
+   registry parts, then the ladder order and the retired aliases.
 2. **Codename path.** `$_.codename -ieq $Part` — case-insensitive match.
 3. **Alias path.** Unmatched argument resolves through `aliasResolve` in the registry
    ("studio" → "Onyx"); the script prints the resolution line.
@@ -182,18 +186,22 @@ $registry = Get-Content (Join-Path $root "arch\windows.json") -Raw | ConvertFrom
 | `launcher` | name, windowTitle, folder, role, status, choices |
 | `aliasResolve` | alias → codename, each spelling listed exactly once (D-29) |
 
-`window.json` files are **derived** — one per seat, written by
-`scripts/rebrand/sync-window-json.mjs`; hand-editing them is caught by the gate (check 7).
+Per-seat `window.json` files are **derived** — regenerated from the registry by
+`node scripts/rebrand/sync-window-json.mjs` (live on disk today in the codeix, ingot, onyx,
+sonar, zenix, and zingma folders; the local-only gsx-cli folder carries none). The 13-check gate
+verifies the launcher manifest choices, not a per-seat `window.json` comparison; the Ingot and
+Onyx seat guards do compare their seat's `window.json` against the registry.
 `arch/brand.ts` is the typed mirror: `PartRecord`, `LAUNCHER`, `ALIAS_LADDER`, `PARTS`,
 `ALIASES`, `findPart()`, `findPartByAlias()`, `resolvePart()`.
 
 ### The launcher window (index.html)
 
 The launcher asks one question — Editor window or Fusion window — and the layout picker inside
-the merged window offers Lite..Ultra + GSX-CLI (`arch/layouts.json`). The cards are parsed
-one-to-one against the registry by the gate: 7 cards, 7 parts, no extras. The layout host is
-`vscode-oss` at `windows/onyx/SOURCE/vscode-main` (1.147.0); the Qoder desktop build
-(`Onyx/resources`) is retired — what we wanted from Qoder is Zingma.
+the merged window offers Lite..Ultra + GSX-CLI (`arch/layouts.json`, seven layouts). The page
+carries exactly 2 cards (Editor window, Fusion window), checked one-to-one against the registry
+choices by the gate. The layout host recorded in `arch/layouts.json` is `vscode-oss` at
+`windows/onyx/SOURCE/vscode-main` (host version 1.147.0 in that file); the live Onyx seat is a
+built application plus that `SOURCE/` tree (see the Onyx seat below).
 
 ---
 
@@ -208,12 +216,12 @@ addressed by their folder codename. The alias ladder is decided:
 | Alias | Part | Why this alias |
 |---|---|---|
 | **#** | GSX-CLI | terminal layer — the smallest surface; alias seat retired |
-| **Lite** | Zingma | seat reserved below all, to be replaced by Qoder's native Quest window |
+| **Lite** | Zingma | Qoder's native Quest/agents window seat |
 | **Plus** | Sonar | the reverse-engineered DeepSeek Harness (DSH) seat |
-| **Pro** | Codeix | the Codex coding surface (its browser is Chromix) |
+| **Pro** | Codeix | the Codex coding surface (its integrated browser is Chromix) |
 | **Studio** | Onyx | deep editor workspace |
-| **Max** | Ingot | largest tree on disk (3.9 GB) — says size, not "main" |
-| **Ultra** | Zenix | native Claude Desktop seat, outside the ladder |
+| **Max** | Ingot | largest-tree label — says size, not "main" |
+| **Ultra** | Zenix | native Claude Desktop seat |
 
 **Not decided:** roles. No part is labelled main/editor/browser; **Ingot is not the main
 part**. The old names (`Magnus`, `Prism`, `Titanium`, `Maxxi`, `Aether`, `CodeFusion Max`) were
@@ -221,11 +229,11 @@ dropped and are not coming back. `Core` is retired (`#`) and maps to no part.
 
 **Rules:**
 - A part is its codename — case-insensitive; `resolvePart()` accepts codename or alias.
-- One alias per part, five live aliases; `#` means the alias seat is retired.
+- One alias per part, six live aliases (Lite, Plus, Pro, Studio, Max, Ultra); `#` means the alias seat is retired.
 - Provenance is a fact, not a name (Zephium/opencode/Codex/Qoder/DeepSeek/Claude).
 - The fork of a part may be stated as fact — that is provenance, not naming.
-- The `CodeFusion.exe` name is gone: Onyx's executable is `Onyx.exe` (review-tracking D3);
-  the RE'd Qoder build is retired; Onyx's present content is VS Code OSS source.
+- The `CodeFusion.exe` name is gone: Onyx's executable is `Onyx.exe` (review-tracking D3).
+  The live Onyx seat is a built application plus a `SOURCE/` tree — not source-only.
 - The fork naming (CodeFusion, Transformers-Fusion) survives as product vocabulary; the
   folders and repos carry no suffix (D-24, D-29).
 
@@ -239,9 +247,10 @@ registry entry, contents, provenance and its launcher-facing facts.
 | Fact | Value |
 |---|---|
 | Folder | `windows/ingot` |
-| Status | present |
-| Contents | ZCode (Zhipu) source monorepo — package `code-fusion` 3.17.0, `@origin-ai/cf-*` packages, `apps/cli` (`cf-cli` 0.17.0); 160,239 files (3.9 GB) |
-| Alias logic | Max — largest tree on disk (3.9 GB); size says size, **not** "main" |
+| Status | present (registry) |
+| Live top level | 48 entries: monorepo directories (`apps/`, `packages/`, `config/`, `docs/`, `scripts/`, `specs/`), pnpm workspace files, governance documents, and `window.json` |
+| Contents | ZCode (Zhipu) source monorepo — package `code-fusion` 3.17.0 (verified in its `package.json`), `@origin-ai/cf-*` packages, `apps/cli` (`cf-cli` 0.17.0). Recursive file totals in older prose are snapshot-era registry wording, not a live count |
+| Alias logic | Max — largest-tree label; size says size, **not** "main" |
 | Entry point | `pnpm dev:desktop` (from package.json) |
 | Launcher job | starts from its folder; missing package.json → loud exit 1 |
 
@@ -256,15 +265,17 @@ internal docs and stay read-only to this project.
 |---|---|
 | Folder | `windows/onyx` (a real folder — verified: not a reparse point) |
 | Status | present |
-| Contents | VS Code OSS 1.147.0 source at `SOURCE/vscode-main` (21,224 files / 392 MB) |
-| History | the RE'd Qoder desktop build (`CodeFusion.exe` + resources/) is retired — what we wanted from Qoder is Zingma |
-| Executable | `Onyx.exe` (+ `unins000.exe`) from the retired build, still on disk |
+| Live top level | 26 entries: built application (`Onyx.exe`, Chromium packs/libraries, `locales/`, `resources/`, `tools/`) plus `SOURCE/` and `window.json` — built app plus source, not source-only |
+| Contents | `SOURCE/vscode-main` holds the VS Code OSS 1.147.0 source tree recorded as the layout host in `arch/layouts.json`; the built application coexists at the seat top level |
+| History | the older RE'd Qoder desktop build line is retired — what we wanted from Qoder is Zingma |
+| Executable | `Onyx.exe` (+ `unins000.exe`), present on disk and guarded by `check-onyx.mjs` |
 | Entry point | `Onyx.exe`, started with its folder as working directory |
 | Registry note | the junction note (`physicalFolder: windows/obsidian`) is stale — cleanup pending |
 
 Onyx is the deep editor workspace. The VS Code OSS source under `SOURCE/` is the layout host
-(`layouts.json` host: `vscode-oss` 1.147.0) for the in-app layout picker. The retired Qoder
-build's exe remains on disk; the launcher starts it, and the docs now agree on the name.
+(`layouts.json` host: `vscode-oss` 1.147.0) for the in-app layout picker, and the built
+application (`Onyx.exe` with its Chromium payload set) sits beside it at the top level. The
+launcher starts the exe, and the docs now agree on the name.
 
 ### Codeix — alias Pro
 
@@ -272,20 +283,23 @@ build's exe remains on disk; the launcher starts it, and the docs now agree on t
 |---|---|
 | Folder | `windows/codeix` |
 | Status | present |
-| Contents | two OpenAI Codex MSIX packages (`ui-old` 26.707.3748.0, `ui-new` 26.1021.3705.0) + a toggle; 2 files (1.6 GB) |
-| Browser | its integrated browser is the part called **Chromix** — there is no separate `windows/chromix` tree |
+| Live top level | 2 entries only: `layout/` plus `window.json` |
+| Contents | two OpenAI Codex MSIX packages inside `layout/` (`ui-old` 26.707.3748.0, `ui-new` 26.1021.3705.0, versions as recorded in `arch/layouts.json`) plus a `.gitkeep` — the MSIX packages are not at the seat top level |
+| Browser | its integrated browser is called **Chromix** — there is no separate `windows/chromix` tree and Chromix is not a registry part |
 | Installers | stay local (git-ignored) |
 
-Codeix is the Codex coding surface. The MSIX packages are vendor binaries, inventoried and
-attributed in `THIRD_PARTY_NOTICES.md`. Chromix is a name for Codeix's browser, not a part.
+Codeix is the Codex coding surface. The MSIX packages are vendor binaries inside `layout/`,
+inventoried and attributed in `THIRD_PARTY_NOTICES.md`. Chromix is a name for Codeix's
+integrated browser, not a part.
 
 ### GSX-CLI — alias seat retired (#)
 
 | Fact | Value |
 |---|---|
 | Folder | `windows/gsx-cli` |
-| Status | present |
-| Contents | opencode workspace — package `opencode`, `packages/`, `bun.lock`; 2,060 files; holds the MiMoCode source (Xiaomi) |
+| Status | present (registry; the gate script treats this folder as local-only) |
+| Live top level | 19 entries: configuration folders (`.claude/`, `.github/`, `.vscode/`), `Script/`, `examples/`, `mods/`, `plugins/`, `scripts/`, and top-level documents — a full agent workspace tree |
+| Contents | opencode/MiMoCode lineage workspace (Xiaomi source drop recorded in the registry contents string, whose snapshot-era file count is not restated as a live total) |
 | Alias | none — the alias seat is retired (`#`); `Core` is retired and maps to no part |
 
 GSX-CLI is the terminal layer, the smallest surface. It holds no alias by decision; the gate
@@ -297,11 +311,12 @@ still checks its folder, contents and status like every seat.
 |---|---|
 | Folder | `windows/zingma` |
 | Status | present |
-| Contents | Qoder 1.18.0 native Quest/agents window (upstream codename Lingma); `SOURCE/` raw + oxfmt-beautified, 66 files / 125 MB |
-| Alias logic | Lite — the seat reserved below all, to be replaced by Qoder's native Quest window |
+| Live top level | 2 entries: `SOURCE/` plus `window.json` |
+| Contents | Qoder 1.18.0 native Quest/agents window (upstream codename Lingma; version as recorded in `arch/layouts.json`); `SOURCE/` holds the extracted raw and beautified trees |
+| Alias logic | Lite — the seat below all others on the ladder |
 
 Zingma is what the project actually wanted from Qoder: the native Quest/agents window,
-extracted raw and beautified. 66 files, 125 MB.
+extracted raw and beautified under `SOURCE/`.
 
 ### Sonar — alias Plus (empty seat)
 
